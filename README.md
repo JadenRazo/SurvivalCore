@@ -4,16 +4,38 @@
 
 SurvivalCore is an experimental Paper 1.21.8 patch set exploring server performance, administrative tooling, and configurable survival mechanics. It is preserved as a code-study artifact.
 
+[![Archived patch set: a pinned Paper commit plus the patch queue goes through Gradle and paperweight towards a Paperclip JAR that was never verified. Inside the queue, only the admin commands and the redstone throttler are called by the game. Twelve other systems are started but never called, and the rest is unused.](https://cdn.jsdelivr.net/gh/JadenRazo/SurvivalCore@a8ae99a77c925b982b2f9f70fa1b516f89a377d3/docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
+
 ## What is in this repository
 
 - A Gradle and paperweight patcher configuration pinned to one Paper commit
 - A queue of server build and Minecraft source patches under `survivalcore-server/`
 - An API build patch under `survivalcore-api/`
+- 6 changed Minecraft files and 69 new `net.survivalcore` classes, all as patches
 - Parallel Java source snapshots under `sources/`; these are review aids, not a separate wired source set
 - Experimental components for entity tick budgets, pathfinding and task executors, redstone throttling, monitoring, configuration, administrative commands, and quality-of-life behavior
 - Scripts intended to apply the patch queue, build a Paperclip JAR, and update the pinned upstream reference
 
 The presence of a patch or class shows an implementation attempt. It does not establish correctness, safety, performance, or compatibility.
+
+## What is connected to the game
+
+Only the changed Minecraft files can bring the new classes into play. They are the place to start reading:
+
+| Changed file | What it calls |
+| --- | --- |
+| `DedicatedServer` | `SurvivalCore.init`, then registers `/survivalcore` and the admin commands |
+| `MinecraftServer` | `SurvivalCore.shutdown`, and once per tick clears the redstone counts and checks for alerts |
+| `RedStoneWireBlock`, `DiodeBlock`, `ObserverBlock`, `PistonBaseBlock` | `RedstoneThrottler`, before an update runs |
+
+The **redstone throttler** counts updates per chunk and tick. With the default settings, about half of the updates run from 64 updates on, a quarter from 150 and an eighth from 300.
+
+Two groups of code have no effect on the game, although the startup log prints several of them as `ON` or `FIXED`:
+
+- **Started, but never called:** pathfinding, entity tracking, mob spawning, chunk loading and preloading on background threads, light batches, entity budgets, farm detection, TNT grouping, item cleanup, observer debounce and tick merging.
+- **Written, but not used:** hopper and mob AI tuning, exploit fixes, item checks, map rendering, the linear region format, and the survival options under `qol/`.
+
+This comes from reading the patches and searching for every class name, not from running a server.
 
 ## What is not established
 
